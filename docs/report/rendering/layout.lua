@@ -43,6 +43,78 @@ local check = {
   end,
 }
 
+-- Prepare images before figures are rewritten into raw LaTeX.
+local images = {}
+local image_count = 0
+local function prepare_image(image)
+  if not FORMAT:match("latex") then return nil end
+  local source_dir = assert(os.getenv("REPORT_SOURCE_DIR"), "REPORT_SOURCE_DIR is not set")
+  local figure_dir = assert(os.getenv("REPORT_FIGURE_DIR"), "REPORT_FIGURE_DIR is not set")
+  local target = image.src
+  target = target:gsub("%%(%x%x)", function(hex)
+    return string.char(tonumber(hex, 16))
+  end)
+  if target:find("\0", 1, true) then
+    error("Report image paths must not contain NUL bytes")
+  end
+  if target:match("^[%a][%w+.-]*:") or target:match("^//") then
+    error("Report images must be local files: " .. target)
+  end
+  local path = target:sub(1, 1) == "/" and target or source_dir .. "/" .. target
+  path = pandoc.path.normalize(path)
+  if not pcall(pandoc.pipe, "test", {"-f", path}, "") then
+    error("Image does not exist: " .. path)
+  end
+  if path:lower():match("%.svg$") then
+    if not images[path] then
+      image_count = image_count + 1
+      local output = figure_dir .. "/figure-" .. image_count .. ".pdf"
+      pandoc.pipe("rsvg-convert", {"--format=pdf", "--output", output, path}, "")
+      images[path] = output
+    end
+    path = images[path]
+  end
+  image.src = path
+  return image
+end
+
+local function add_shared_header(meta)
+  if not FORMAT:match("latex") then return nil end
+  local path = assert(os.getenv("REPORT_HEADER"), "REPORT_HEADER is not set")
+  local file, err = io.open(path, "r")
+  if not file then error("Cannot read report header: " .. err) end
+  local content = file:read("*a")
+  file:close()
+  -- Figure rendering can introduce this Pandoc helper after template feature
+  -- detection. Supply the same bounds when the outer template did not.
+  content = content .. "\n" .. [=[
+\makeatletter
+\ifdefined\pandocbounded\else
+\newsavebox\report@imagebox
+\newcommand*\pandocbounded[1]{%
+  \sbox\report@imagebox{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\report@imagebox+\dp\report@imagebox\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\report@imagebox}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\report@imagebox}%
+  \else\usebox\report@imagebox\fi
+}
+\fi
+\makeatother
+]=]
+  local headers = {pandoc.MetaBlocks({pandoc.RawBlock("latex", content)})}
+  local includes = meta["header-includes"]
+  if includes then
+    if pandoc.utils.type(includes) == "List" then
+      for _, include in ipairs(includes) do headers[#headers + 1] = include end
+    else
+      headers[#headers + 1] = includes
+    end
+  end
+  meta["header-includes"] = pandoc.MetaList(headers)
+  return meta
+end
+
 -- Place the group note above the bold, evenly spaced author names.
 function Meta(meta)
   if not FORMAT:match("latex") or not meta.author then
@@ -124,9 +196,9 @@ function Header(header)
   end
 end
 
--- Pandoc runs the filters in order: validate references on the unmodified
--- document, then rewrite it for LaTeX.
+-- Validate references before preparing images and rewriting figures as LaTeX.
 return {
   {Header = check.Header, Figure = check.Figure, Table = check.Table, Pandoc = check.Pandoc},
+  {Meta = add_shared_header, Image = prepare_image},
   {Meta = Meta, Figure = Figure, Table = Table, Header = Header},
 }

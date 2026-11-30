@@ -18,19 +18,15 @@ make pdf
 ```
 
 The PDF is written to `build/final-report.pdf`. Build the preliminary report with
-`make pdf INPUT=preliminary-report.md`. The build directory also
-contains generated LaTeX, rasterized figures, and compilation logs, all ignored
-by Git. The Desktop PDF used during layout review is not a build dependency.
+`make pdf INPUT=preliminary-report.md`. The Desktop PDF used during layout
+review is not a build dependency.
 
 Requirements:
 
-- Python 3 (standard library only)
 - Pandoc 3 or newer and XeLaTeX with CTeX, `needspace`, and the standard Pandoc
   LaTeX packages
 - Source Han Serif SC and JetBrains Mono fonts
-- Chrome/Chromium, or `rsvg-convert`, for SVG figures. Set `REPORT_BROWSER` to
-  the browser executable if it is not found automatically. An isolated headless
-  profile under `build/` is used; your interactive browser profile is untouched.
+- `rsvg-convert` for converting SVG figures to vector PDF
 - Noto Sans SC for the architecture SVG and a Chinese sans-serif font such as
   PingFang SC or Noto Sans SC for the ring SVG
 
@@ -47,7 +43,7 @@ wording or figure numbers:
 ```sh
 make pdf INPUT=final-report.md
 # From the repository root, or for another report location:
-python3 docs/report/rendering/build.py path/to/report.md --output path/to/report.pdf
+sh docs/report/rendering/build.sh path/to/report.md path/to/report.pdf
 ```
 
 Keep the title in YAML front matter. A trailing backslash creates a title line

@@ -21,10 +21,25 @@
 \preto\subsubsection{\Needspace{7\baselineskip}}
 \AtBeginEnvironment{Highlighting}{\footnotesize}
 
+% Keep the TOC compact by reducing the article class's inter-section gap.
+\makeatletter
+\patchcmd{\l@section}{\addvspace{1.0em \@plus\p@}}{\addvspace{3pt \@plus\p@}}{}{}
+\makeatother
+% Pandoc scopes the font and paragraph settings to the dedicated TOC page.
+\pretocmd{\tableofcontents}{\clearpage\small\setstretch{1.2}\setlength{\parskip}{0pt}}{}{}
+\apptocmd{\tableofcontents}{\clearpage}{}{}
+
+\newcommand{\reporttitlespace}{\null\vskip 2em}
+% Bias the flexible space downward to place the block near the golden section.
+\newcommand{\CenterReportFrontMatter}{%
+  \renewcommand{\reporttitlespace}{\vspace*{\stretch{0.35}}}%
+  \AfterEndEnvironment{abstract}{\par\vspace{\stretch{0.65}}}%
+}
+
 % Show authors when supplied; omit the empty author/date blocks otherwise.
 \makeatletter
 \renewcommand{\@maketitle}{%
-  \newpage\null\vskip 2em
+  \newpage\reporttitlespace
   \begin{center}
     {\LARGE\bfseries\@title\par}
     \ifx\@author\@empty\else

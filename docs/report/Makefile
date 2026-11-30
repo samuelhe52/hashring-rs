@@ -4,7 +4,7 @@ OUTPUT ?= build/$(basename $(notdir $(INPUT))).pdf
 .PHONY: pdf figures
 
 pdf:
-	python3 rendering/build.py "$(INPUT)" --output "$(OUTPUT)"
+	sh rendering/build.sh "$(INPUT)" "$(OUTPUT)"
 
 figures:
 	python3 assets/gen_ring_example.py

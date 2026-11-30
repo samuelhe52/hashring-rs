@@ -7,6 +7,10 @@ author:
   - 陈明远
   - 陈阳
 affiliation: 第六组
+header-includes: '`\CenterReportFrontMatter`{=latex}'
+toc: true
+toc-depth: 2
+toccolor: black
 thanks: |
   **成员分工**\
   **何子谦（组长）**：项目统筹、整体架构与高可用（HA）机制设计、核心代码实现、文档及报告材料审校与完善。\
