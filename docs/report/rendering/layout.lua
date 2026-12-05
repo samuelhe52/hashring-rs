@@ -133,6 +133,38 @@ function Meta(meta)
   for _, author in ipairs(authors) do
     names[#names + 1] = "\\textbf{" .. metadata_latex(author) .. "}"
   end
+  -- The course's information table (project, difficulty, members) replaces the
+  -- plain name line when the metadata supplies it.
+  local info_table
+  if meta.members then
+    local function field(value)
+      -- Inside a table cell `\\` ends the row; break the line with \newline.
+      return value and (metadata_latex(value):gsub("\\\\\n", "\\newline ")) or ""
+    end
+    local function cell(width)
+      return ">{\\centering\\arraybackslash}m{" .. width .. "}"
+    end
+    local value_width = "\\dimexpr 25em+2\\tabcolsep+\\arrayrulewidth\\relax"
+    local rows = {
+      "{\\normalsize\\renewcommand{\\arraystretch}{1.5}",
+      "\\begin{tabular}{|" .. cell("10em") .. "|" .. cell("15em") .. "|" .. cell("10em") .. "|}",
+      "\\hline",
+      "\\textbf{实验项目名称} & \\multicolumn{2}{" .. cell(value_width) .. "|}{"
+        .. field(meta.experiment) .. "} \\\\ \\hline",
+      "\\textbf{难度等级} & \\multicolumn{2}{" .. cell(value_width) .. "|}{"
+        .. field(meta.difficulty) .. "} \\\\ \\hline",
+      "\\textbf{姓名} & \\textbf{学号} & \\textbf{工作量占比} \\\\ \\hline",
+    }
+    for _, member in ipairs(meta.members) do
+      rows[#rows + 1] = field(member.name) .. " & " .. field(member.id) .. " & "
+        .. field(member.share) .. " \\\\ \\hline"
+    end
+    rows[#rows + 1] = "\\end{tabular}}"
+    info_table = table.concat(rows, "\n")
+    meta.members = nil
+    meta.experiment = nil
+    meta.difficulty = nil
+  end
   local rendered = ""
   if meta.affiliation then
     rendered = "{\\normalsize " .. metadata_latex(meta.affiliation) .. "}"
@@ -141,8 +173,12 @@ function Meta(meta)
     rendered = rendered .. "\\thanks{\\protect\\parbox[t]{\\dimexpr\\linewidth-1.8em\\relax}{"
       .. metadata_latex(meta.thanks) .. "}}"
   end
-  if meta.affiliation then rendered = rendered .. "\\\\[0.3em]" end
-  rendered = rendered .. table.concat(names, "\\hspace{1.5em}")
+  if info_table then
+    rendered = rendered .. "\\\\[1.2em]" .. info_table .. "\\vspace{1.2em}"
+  else
+    if meta.affiliation then rendered = rendered .. "\\\\[0.3em]" end
+    rendered = rendered .. table.concat(names, "\\hspace{1.5em}")
+  end
   meta.author = pandoc.MetaInlines({pandoc.RawInline("latex", rendered)})
   meta.thanks = nil
   return meta
@@ -187,6 +223,14 @@ function Table(table)
   return pandoc.RawBlock("latex", "\\Needspace{8\\baselineskip}\n" .. latex(table))
 end
 
+-- Keep short code blocks (pseudocode) on one page.
+function CodeBlock(block)
+  if not FORMAT:match("latex") then return nil end
+  local _, lines = block.text:gsub("\n", "")
+  if lines >= 30 then return nil end
+  return {pandoc.RawBlock("latex", "\\Needspace{" .. (lines + 2) .. "\\baselineskip}"), block}
+end
+
 function Header(header)
   if not FORMAT:match("latex") then return nil end
   for _, class in ipairs(header.classes) do
@@ -200,5 +244,5 @@ end
 return {
   {Header = check.Header, Figure = check.Figure, Table = check.Table, Pandoc = check.Pandoc},
   {Meta = add_shared_header, Image = prepare_image},
-  {Meta = Meta, Figure = Figure, Table = Table, Header = Header},
+  {Meta = Meta, Figure = Figure, Table = Table, Header = Header, CodeBlock = CodeBlock},
 }
