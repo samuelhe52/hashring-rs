@@ -289,6 +289,52 @@ body.printall .slide{position:relative;display:flex!important;width:1280px;heigh
   </div>
 </section>
 
+<!-- ======================= 系统架构 ======================= -->
+<section class="slide roomy vc" data-sec="2" id="s-arch">
+  <div class="hd"><p class="kick">02 算法与机制 · 系统架构</p>
+    <h2>协调器管拓扑，客户端直连 owner 读写</h2></div>
+  <div class="bd">
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:30px;flex:1;min-height:0;align-items:center">
+      <svg viewBox="0 0 720 430" style="width:100%">
+        <rect x="170" y="8" width="380" height="156" rx="14" style="fill:var(--soft);stroke:var(--rule)"/>
+        <text x="186" y="32" style="font-size:13px;font-weight:700;fill:var(--mute);letter-spacing:.1em">控制面</text>
+        <rect x="222" y="44" width="276" height="104" rx="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.5"/>
+        <text x="360" y="90" text-anchor="middle" style="font-size:18px;font-weight:750">协调器（单实例）</text>
+        <text x="360" y="113" text-anchor="middle" style="font-size:14px;fill:var(--sub)">发布拓扑 · 发放租约</text>
+        <rect x="10" y="200" width="700" height="222" rx="14" style="fill:var(--soft);stroke:var(--rule)"/>
+        <text x="26" y="224" style="font-size:13px;font-weight:700;fill:var(--mute);letter-spacing:.1em">数据面</text>
+        <rect x="28" y="262" width="176" height="110" rx="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.5"/>
+        <text x="116" y="311" text-anchor="middle" style="font-size:17px;font-weight:750">客户端</text>
+        <text x="116" y="334" text-anchor="middle" style="font-size:13.5px;fill:var(--sub)">缓存拓扑 · 本地路由</text>
+        <rect x="292" y="262" width="176" height="110" rx="10" style="fill:var(--paper);stroke:var(--acc);stroke-width:2"/>
+        <text x="380" y="311" text-anchor="middle" style="font-size:17px;font-weight:750">owner 节点</text>
+        <text x="380" y="334" text-anchor="middle" style="font-size:13.5px;fill:var(--sub)">处理读写</text>
+        <rect x="556" y="244" width="136" height="58" rx="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.2"/>
+        <text x="624" y="270" text-anchor="middle" style="font-size:15px;font-weight:700">follower ①</text><text x="624" y="290" text-anchor="middle" style="font-size:12.5px;fill:var(--mute)">接管者</text>
+        <rect x="556" y="330" width="136" height="58" rx="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.2"/>
+        <text x="624" y="356" text-anchor="middle" style="font-size:15px;font-weight:700">follower ②</text><text x="624" y="376" text-anchor="middle" style="font-size:12.5px;fill:var(--mute)">只收复制</text>
+        <line x1="204" y1="317" x2="288" y2="317" style="stroke:var(--acc);stroke-width:3" marker-end="url(#ahAcc)"/>
+        <text x="246" y="306" text-anchor="middle" style="font-size:13px;font-weight:700;fill:var(--acc)">读写 1 跳</text>
+        <path d="M468 300 L552 276" style="stroke:var(--ink);stroke-width:1.6;fill:none" marker-end="url(#ahInk)"/>
+        <path d="M468 336 L552 356" style="stroke:var(--ink);stroke-width:1.6;fill:none" marker-end="url(#ahInk)"/>
+        <text x="512" y="324" text-anchor="middle" style="font-size:12.5px;fill:var(--sub)">按序复制流</text>
+        <path d="M116 262 V96 H218" style="stroke:var(--mute);stroke-width:1.5;fill:none;stroke-dasharray:6 5" marker-end="url(#ahMute)"/>
+        <text x="124" y="186" style="font-size:13px;fill:var(--sub)">拉取拓扑</text>
+        <path d="M380 262 V152" style="stroke:var(--mute);stroke-width:1.5;fill:none;stroke-dasharray:6 5" marker-end="url(#ahMute)"/>
+        <text x="388" y="190" style="font-size:13px;fill:var(--sub)">续约 · 可达性报告</text>
+        <path d="M624 244 V96 H502" style="stroke:var(--mute);stroke-width:1.5;fill:none;stroke-dasharray:6 5" marker-end="url(#ahMute)"/>
+        <text x="632" y="186" style="font-size:13px;fill:var(--sub)">续约</text>
+      </svg>
+      <ul class="l" style="font-size:16px">
+        <li><b>协调器维护拓扑</b><br>负责维护成员状态、串行发布拓扑变化，并为每次拓扑分配版本。</li>
+        <li><b>客户端本地路由</b><br>客户端缓存整张拓扑，根据键本地计算 owner，然后直接连接对应节点。</li>
+        <li><b>owner 读写并顺序复制</b><br>owner 负责正常读写，并按顺序把变更复制给 follower。</li>
+      </ul>
+    </div>
+    <div class="chips small"><span class="mute">7 个 crate：</span><span class="pill">core</span><span class="pill">client</span><span class="pill">coordinator</span><span class="pill">node</span><span class="pill">experiment</span><span class="pill">redis</span><span class="pill">redis-lua</span></div>
+  </div>
+</section>
+
 <!-- ======================= 写入确认 ======================= -->
 <section class="slide vc" data-sec="2" id="s-ack">
   <div class="hd"><p class="kick">02 算法与机制 · 写入确认</p>
@@ -350,52 +396,6 @@ body.printall .slide{position:relative;display:flex!important;width:1280px;heigh
         <tr><td><b>AllReplicas</b></td><td class="l">全部副本应用后</td><td class="l">不丢；副本不足时写入失败，可重试</td><td class="mute">—</td><td class="mute">—</td></tr>
       </table>
     </div>
-  </div>
-</section>
-
-<!-- ======================= 系统架构 ======================= -->
-<section class="slide roomy vc" data-sec="3" id="s-arch">
-  <div class="hd"><p class="kick">03 软件实现 · 系统架构</p>
-    <h2>协调器管拓扑，客户端直连 owner 读写</h2></div>
-  <div class="bd">
-    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:30px;flex:1;min-height:0;align-items:center">
-      <svg viewBox="0 0 720 430" style="width:100%">
-        <rect x="170" y="8" width="380" height="156" rx="14" style="fill:var(--soft);stroke:var(--rule)"/>
-        <text x="186" y="32" style="font-size:13px;font-weight:700;fill:var(--mute);letter-spacing:.1em">控制面</text>
-        <rect x="222" y="44" width="276" height="104" rx="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.5"/>
-        <text x="360" y="90" text-anchor="middle" style="font-size:18px;font-weight:750">协调器（单实例）</text>
-        <text x="360" y="113" text-anchor="middle" style="font-size:14px;fill:var(--sub)">发布拓扑 · 发放租约</text>
-        <rect x="10" y="200" width="700" height="222" rx="14" style="fill:var(--soft);stroke:var(--rule)"/>
-        <text x="26" y="224" style="font-size:13px;font-weight:700;fill:var(--mute);letter-spacing:.1em">数据面</text>
-        <rect x="28" y="262" width="176" height="110" rx="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.5"/>
-        <text x="116" y="311" text-anchor="middle" style="font-size:17px;font-weight:750">客户端</text>
-        <text x="116" y="334" text-anchor="middle" style="font-size:13.5px;fill:var(--sub)">缓存拓扑 · 本地路由</text>
-        <rect x="292" y="262" width="176" height="110" rx="10" style="fill:var(--paper);stroke:var(--acc);stroke-width:2"/>
-        <text x="380" y="311" text-anchor="middle" style="font-size:17px;font-weight:750">owner 节点</text>
-        <text x="380" y="334" text-anchor="middle" style="font-size:13.5px;fill:var(--sub)">处理读写</text>
-        <rect x="556" y="244" width="136" height="58" rx="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.2"/>
-        <text x="624" y="270" text-anchor="middle" style="font-size:15px;font-weight:700">follower ①</text><text x="624" y="290" text-anchor="middle" style="font-size:12.5px;fill:var(--mute)">接管者</text>
-        <rect x="556" y="330" width="136" height="58" rx="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.2"/>
-        <text x="624" y="356" text-anchor="middle" style="font-size:15px;font-weight:700">follower ②</text><text x="624" y="376" text-anchor="middle" style="font-size:12.5px;fill:var(--mute)">只收复制</text>
-        <line x1="204" y1="317" x2="288" y2="317" style="stroke:var(--acc);stroke-width:3" marker-end="url(#ahAcc)"/>
-        <text x="246" y="306" text-anchor="middle" style="font-size:13px;font-weight:700;fill:var(--acc)">读写 1 跳</text>
-        <path d="M468 300 L552 276" style="stroke:var(--ink);stroke-width:1.6;fill:none" marker-end="url(#ahInk)"/>
-        <path d="M468 336 L552 356" style="stroke:var(--ink);stroke-width:1.6;fill:none" marker-end="url(#ahInk)"/>
-        <text x="512" y="324" text-anchor="middle" style="font-size:12.5px;fill:var(--sub)">按序复制流</text>
-        <path d="M116 262 V96 H218" style="stroke:var(--mute);stroke-width:1.5;fill:none;stroke-dasharray:6 5" marker-end="url(#ahMute)"/>
-        <text x="124" y="186" style="font-size:13px;fill:var(--sub)">拉取拓扑</text>
-        <path d="M380 262 V152" style="stroke:var(--mute);stroke-width:1.5;fill:none;stroke-dasharray:6 5" marker-end="url(#ahMute)"/>
-        <text x="388" y="190" style="font-size:13px;fill:var(--sub)">续约 · 可达性报告</text>
-        <path d="M624 244 V96 H502" style="stroke:var(--mute);stroke-width:1.5;fill:none;stroke-dasharray:6 5" marker-end="url(#ahMute)"/>
-        <text x="632" y="186" style="font-size:13px;fill:var(--sub)">续约</text>
-      </svg>
-      <ul class="l" style="font-size:16px">
-        <li><b>协调器维护拓扑</b><br>负责维护成员状态、串行发布拓扑变化，并为每次拓扑分配版本。</li>
-        <li><b>客户端本地路由</b><br>客户端缓存整张拓扑，根据键本地计算 owner，然后直接连接对应节点。</li>
-        <li><b>owner 读写并顺序复制</b><br>owner 负责正常读写，并按顺序把变更复制给 follower。</li>
-      </ul>
-    </div>
-    <div class="chips small"><span class="mute">7 个 crate：</span><span class="pill">core</span><span class="pill">client</span><span class="pill">coordinator</span><span class="pill">node</span><span class="pill">experiment</span><span class="pill">redis</span><span class="pill">redis-lua</span></div>
   </div>
 </section>
 
@@ -634,8 +634,8 @@ body.printall .slide{position:relative;display:flex!important;width:1280px;heigh
         <h3>亮点</h3>
         <dl class="summary-list">
           <div><dt>放副本的规则就决定了谁接管</dt><dd>owner 离开后，环选出原来的第一个 follower，用已有副本就地接管。实测缩容 0.16 s，扩容 2.8 s。</dd></div>
-          <div><dt>实验能自动跑、能复现</dt><dd>运行器一条命令起整个集群，6 种模式覆盖扩缩容、故障与性能；正确性实验 20/20 通过，看板可回放每次实验。</dd></div>
-          <div><dt>协调器不经手读写</dt><dd>协调器为拓扑变更定序、发放租约。客户端一跳直连 owner，数据节点之间无需运行共识协议。</dd></div>
+          <div><dt>性能高：吞吐与延迟</dt><dd>读 p50 ≈ 60 µs，吞吐上限约每秒 10 万次（10 节点、10 万键、RF=3）。</dd></div>
+          <div><dt>实验可复现，并配套 Redis 网关与看板</dt><dd>一条命令起集群，6 种模式覆盖扩缩容与故障；Redis 客户端无需改代码即可接入，看板可回放实验。</dd></div>
         </dl>
       </div>
       <div>
